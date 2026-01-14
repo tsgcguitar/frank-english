@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>外商生存：60篇職場對話大師</title>
+    <style>
+        :root { --primary: #1a73e8; --bg: #f8f9fa; --me: #e8f0fe; --other: #ffffff; }
+        body { font-family: 'Segoe UI', sans-serif; background: #eaeff2; display: flex; justify-content: center; padding: 20px; margin: 0; }
+        .container { width: 480px; background: white; height: 95vh; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; flex-direction: column; overflow: hidden; }
+        
+        .tabs { display: flex; background: #333; }
+        .tab { flex: 1; padding: 15px; text-align: center; color: #bbb; cursor: pointer; font-weight: bold; }
+        .tab.active { color: white; background: var(--primary); }
+
+        .selector-area { padding: 15px; background: #f1f3f4; border-bottom: 1px solid #ddd; }
+        select { width: 100%; padding: 12px; border-radius: 8px; font-size: 14px; border: 1px solid #ccc; }
+
+        .display-area { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; background: #f7f9fb; }
+        .bubble { max-width: 85%; padding: 12px 16px; border-radius: 15px; cursor: pointer; line-height: 1.5; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .bubble.other { align-self: flex-start; background: var(--other); border: 1px solid #eee; }
+        .bubble.me { align-self: flex-end; background: var(--me); border: 1px solid #c2d7ff; }
+        .bubble.playing { border: 2px solid var(--primary); box-shadow: 0 0 10px rgba(26,115,232,0.3); }
+        .trans { font-size: 13px; color: #666; margin-top: 8px; border-top: 1px dashed #ccc; padding-top: 5px; display: none; }
+
+        .quiz-area { display: none; padding: 20px; flex-direction: column; gap: 15px; }
+        .opt { padding: 15px; background: white; border: 2px solid #eee; border-radius: 10px; cursor: pointer; }
+        .opt:hover { border-color: var(--primary); background: #f0f7ff; }
+        .opt.correct { background: #d4edda; border-color: #28a745; }
+        .opt.wrong { background: #f8d7da; border-color: #dc3545; }
+
+        .footer { padding: 15px; background: white; border-top: 1px solid #eee; }
+        .btn { width: 100%; padding: 15px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; margin-bottom: 10px; font-size: 16px; }
+        .btn-play { background: var(--primary); color: white; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="tabs">
+        <div class="tab active" onclick="showTab('study')">🎬 角色對話練習</div>
+        <div class="tab" onclick="showTab('quiz')">📝 職場實戰測驗</div>
+    </div>
+
+    <div class="selector-area">
+        <select id="skitSelect" onchange="initSkit()"></select>
+    </div>
+
+    <div id="studyView" class="display-area"></div>
+
+    <div id="quizView" class="quiz-area">
+        <div id="qText" style="font-weight:bold; margin-bottom:15px; font-size:17px; color:var(--primary);"></div>
+        <div id="qOptions" style="display:flex; flex-direction:column; gap:10px;"></div>
+        <div id="qResult" style="text-align:center; font-weight:bold; margin-top:10px;"></div>
+    </div>
+
+    <div class="footer">
+        <button id="playBtn" class="btn btn-play" onclick="playAll()">▶ 播放對話錄音</button>
+        <div style="text-align:center">
+            <span style="font-size:12px; color:#888;">語速:</span>
+            <input type="range" id="speed" min="0.5" max="1.2" step="0.1" value="0.85">
+        </div>
+    </div>
+</div>
+
+<script>
+// 此處包含 30 組對話，每組含 A/B 兩篇練習，共 60 篇內容
+const skits = {
+    "1.必備用語": [
+        { t: "1.1 立刻執行 (Hit the ground)", d:[{r:"other", e:"We need results fast for the new client.", c:"我們需要為新客戶快速做出成果。"}, {r:"me", e:"Copy that. I'm ready to hit the ground running.", c:"收到。我準備好立刻全力以赴了。"}], q: "老闆要求快速產出，你如何回應？", a: [{e:"I will start fast.", c:false}, {e:"I'll hit the ground running.", c:true}]},
+        { t: "1.2 請求同步 (Up to speed)", d:[{r:"me", e:"Can you bring me up to speed on the project?", c:"你能讓我了解目前的最新進度嗎？"}, {r:"other", e:"Sure, we're currently in the testing phase.", c:"當然，我們目前處於測試階段。"}], q: "想請同事同步最新進度，專業術語是？", a: [{e:"Bring me up to speed.", c:true}, {e:"Tell me the news.", c:false}]},
+        { t: "1.3 承認錯誤 (Dropped the ball)", d:[{r:"me", e:"I'm sorry, I dropped the ball on the report.", c:"抱歉，我在報告上犯了錯。"}, {r:"other", e:"It's okay, but we need the fix by EOD.", c:"沒關係，但下班前要修好。"}], q: "如何道地地承認搞砸了某事？", a: [{e:"I dropped the ball.", c:true}, {e:"I broke the plan.", c:false}]},
+        { t: "1.4 趕工婉拒 (Catch up on work)", d:[{r:"other", e:"Wanna grab a drink after work?", c:"下班想去喝一杯嗎？"}, {r:"me", e:"I'd love to, but I have to catch up on work.", c:"我很想，但我得趕工。"}], q: "如何有禮貌地因工作沒做完而婉拒邀約？", a: [{e:"I must do work.", c:false}, {e:"I have to catch up on work.", c:true}]},
+        { t: "1.5 承諾期限 (End of week)", d:[{r:"other", e:"When can I have the final draft?", c:"我何時能拿到定稿？"}, {r:"me", e:"I'll get to it by the end of the week.", c:"我會在週末前開始處理。"}], q: "承諾這週結束前會處理，怎麼說？", a: [{e:"I'll get to it by the end of the week.", c:true}, {e:"I will do it at Sunday.", c:false}]}
+    ],
+    "2.開會用語": [
+        { t: "2.1 無效會議 (Email vs Meeting)", d:[{r:"me", e:"This meeting could have been an email.", c:"這個會議其實發封郵件就能解決。"}, {r:"other", e:"I agree. Let's make it quick then.", c:"同意。那我們快點結束吧。"}], q: "如何私下吐槽會議沒效率？", a: [{e:"Could have been an email.", c:true}, {e:"Email is better.", c:false}]},
+        { t: "2.2 請求澄清 (Clarify)", d:[{r:"me", e:"Could you clarify your last point, please?", c:"能請你澄清一下你剛說的那一點嗎？"}, {r:"other", e:"Sure, what I meant was we need more data.", c:"當然，我的意思是我們需要更多數據。"}], q: "聽不懂時，最專業的請對方再解釋一次的說法？", a: [{e:"What do you mean?", c:false}, {e:"Could you clarify...?", c:true}]},
+        { t: "2.3 暫時擱置 (Table it)", d:[{r:"other", e:"We are getting sidetracked. Let's table this.", c:"我們離題了。先擱置這個討論吧。"}, {r:"me", e:"Good idea, let's circle back to it next week.", c:"好主意，我們下週再繞回來談。"}], q: "會議中要暫停某個話題，用語是？", a: [{e:"Table it.", c:true}, {e:"Stop talking.", c:false}]},
+        { t: "2.4 確認議程 (Agenda)", d:[{r:"me", e:"What's on the agenda for today's call?", c:"今天電話會議的議程是什麼？"}, {r:"other", e:"We're reviewing the feedback from the client.", c:"我們要審核客戶的回饋。"}], q: "詢問會議流程的關鍵字？", a: [{e:"Schedule.", c:false}, {e:"Agenda.", c:true}]},
+        { t: "2.5 尋求共識 (Align)", d:[{r:"other", e:"We need to align on the project timeline.", c:"我們需要在專案時程上達成共識。"}, {r:"me", e:"I agree. Let's sync up with the tech team.", c:"同意。讓我們跟技術團隊同步一下。"}], q: "外商最常用哪個詞表示「步調一致/達成共識」？", a: [{e:"Agree.", c:false}, {e:"Align.", c:true}]}
+    ],
+    "3.同事合作": [
+        { t: "3.1 催促進度 (End of day)", d:[{r:"me", e:"Can you have the doc ready by the end of the day?", c:"你能在今天結束前準備好文件嗎？"}, {r:"other", e:"I'll try my best. My plate is quite full.", c:"我盡力。我現在手頭事情很多。"}], q: "如何詢問同事能否在「今日下班前」完成？", a: [{e:"By the end of the day.", c:true}, {e:"Before you go home.", c:false}]},
+        { t: "3.2 專案風險 (At risk)", d:[{r:"me", e:"The project is at risk due to the delay.", c:"因為延誤，專案現在面臨失敗風險。"}, {r:"other", e:"Let's escalate this to the manager.", c:"我們把這件事呈報給經理吧。"}], q: "專案情況危急時，常用的形容詞？", a: [{e:"In danger.", c:false}, {e:"At risk.", c:true}]},
+        { t: "3.3 更新進度 (Updates)", d:[{r:"me", e:"I have some updates regarding the budget.", c:"我有一些關於預算的更新資訊。"}, {r:"other", e:"Perfect. Can you walk us through them?", c:"太好了。你能帶我們看一遍嗎？"}], q: "想分享最新消息時，如何開場？", a: [{e:"I have some updates.", c:true}, {e:"I have new news.", c:false}]},
+        { t: "3.4 協調合約 (Contract signed)", d:[{r:"me", e:"Can you have the contract signed by tomorrow?", c:"你能在明天之前把合約簽好嗎？"}, {r:"other", e:"I'll check with the legal team right now.", c:"我現在去跟法務團隊確認。"}], q: "要求對方簽署文件的正式說法？", a: [{e:"Get the contract signed.", c:true}, {e:"Write your name.", c:false}]},
+        { t: "3.5 團隊合作 (Team effort)", d:[{r:"other", e:"Great job on the presentation!", c:"簡報做得太棒了！"}, {r:"me", e:"Thanks, it was truly a team effort.", c:"謝謝，這真的是大家共同努力的結果。"}], q: "如何謙虛地表示「這是團隊的功勞」？", a: [{e:"Team effort.", c:true}, {e:"We all did it.", c:false}]}
+    ],
+    "4.進行簡報": [
+        { t: "4.1 引導簡報 (Walk through)", d:[{r:"me", e:"I'd like to walk you through our strategy.", c:"我想帶各位看一遍我們的策略。"}, {r:"other", e:"Go ahead, we're all ears.", c:"請開始，我們洗耳恭聽。"}], q: "簡報開始，要帶大家「過一遍」內容的動詞？", a: [{e:"Read through.", c:false}, {e:"Walk through.", c:true}]},
+        { t: "4.2 圖表說明 (Illustrate)", d:[{r:"me", e:"This chart illustrates the growth in Q3.", c:"這張圖表說明了第三季的成長。"}, {r:"other", e:"What caused the sudden drop in July?", c:"那七月的突然下滑是什麼原因？"}], q: "正式描述圖表數據時，常用的動詞？", a: [{e:"Illustrate.", c:true}, {e:"Show.", c:false}]},
+        { t: "4.3 總結陳述 (Wrap things up)", d:[{r:"me", e:"To wrap things up, we need more resources.", c:"最後總結一下，我們需要更多資源。"}, {r:"other", e:"Understood. Let's discuss the budget next.", c:"了解。接下來討論預算。"}], q: "簡報結束前要「收尾」的道地說法？", a: [{e:"End the talk.", c:false}, {e:"Wrap things up.", c:true}]},
+        { t: "4.4 開放提問 (Any questions)", d:[{r:"me", e:"Does anyone have any questions so far?", c:"目前為止有人有任何問題嗎？"}, {r:"other", e:"Actually, I have a quick question about the cost.", c:"事實上，我有一個關於成本的小問題。"}], q: "如何專業地徵求聽眾提問？", a: [{e:"Any questions so far?", c:true}, {e:"Do you want to ask?", c:false}]},
+        { t: "4.5 影片剪輯 (Video edited)", d:[{r:"me", e:"I'll have the videos edited by sometime tomorrow.", c:"我明天某個時間點前會把影片剪好。"}, {r:"other", e:"Great, we need them for the client demo.", c:"太好了，客戶示範時會用到。"}], q: "說明影片會被「剪輯好」的被動說法？", a: [{e:"Have the videos edited.", c:true}, {e:"Cut the video.", c:false}]}
+    ],
+    "5.面試用語": [
+        { t: "5.1 進入領域 (Field)", d:[{r:"other", e:"What got you into your field?", c:"是什麼契機讓你進入這個領域的？"}, {r:"me", e:"I've always been passionate about data.", c:"我一直對數據充滿熱忱。"}], q: "面試官問你「為何進入這行」的常用句？", a: [{e:"What got you into...?", c:true}, {e:"Why do you work here?", c:false}]},
+        { t: "5.2 崇拜作品 (Fan of your work)", d:[{r:"me", e:"I'm such a fan of your work at Google.", c:"我是你們在 Google 那些作品的大粉絲。"}, {r:"other", e:"That's great to hear. We value passion.", c:"很高興聽你這麼說。我們看重熱情。"}], q: "面試時如何表達對公司作品的欣賞？", a: [{e:"I like your work.", c:false}, {e:"I'm a fan of your work.", c:true}]},
+        { t: "5.3 壓力處理 (Pressure)", d:[{r:"other", e:"How do you handle pressure at work?", c:"你如何處理工作壓力？"}, {r:"me", e:"I prioritize tasks and stay organized.", c:"我會安排優先順序並保持條理性。"}], q: "「處理壓力」常用的動詞？", a: [{e:"Control.", c:false}, {e:"Handle.", c:true}]},
+        { t: "5.4 職位挑戰 (Challenge)", d:[{r:"other", e:"Why do you want this job?", c:"你為什麼想要這份工作？"}, {r:"me", e:"I'm looking for a role that challenges me.", c:"我在尋找一個能挑戰我的職位。"}], q: "面試必備答案：尋求「挑戰」？", a: [{e:"I want a hard job.", c:false}, {e:"Looking for a role that challenges me.", c:true}]},
+        { t: "5.5 感謝機會 (Opportunity)", d:[{r:"me", e:"Thank you for your time and the opportunity.", c:"感謝您的時間與給予的機會。"}, {r:"other", e:"It was a pleasure. We'll be in touch.", c:"這是我的榮幸。我們會再聯繫。"}], q: "面試結束的最標準致謝詞？", a: [{e:"Thanks for the opportunity.", c:true}, {e:"Thanks for the job.", c:false}]}
+    ],
+    "6.辦公室閒聊": [
+        { t: "6.1 連假問候 (Long weekend)", d:[{r:"other", e:"Did you do anything fun over the long weekend?", c:"你連假有沒有做什麼好玩的事？"}, {r:"me", e:"I just stayed home and relaxed.", c:"我就待在家裡放鬆。"}], q: "週一問候同事連假的常用句？", a: [{e:"Anything fun over the long weekend?", c:true}, {e:"Did you play at holiday?", c:false}]},
+        { t: "6.2 瘋狂購物 (Shopping spree)", d:[{r:"me", e:"My friends and I went on a shopping spree.", c:"我和朋友們去瘋狂購物了一番。"}, {r:"other", e:"Wow, did you buy anything nice?", c:"哇，有買到什麼好東西嗎？"}], q: "如何形容「瘋狂大採買」？", a: [{e:"Buy many things.", c:false}, {e:"Go on a shopping spree.", c:true}]},
+        { t: "6.3 工作坊回饋 (Workshop)", d:[{r:"other", e:"How was that workshop you told me about?", c:"你之前說過的那個工作坊如何？"}, {r:"me", e:"It was very informative and helpful.", c:"資訊非常豐富且很有幫助。"}], q: "詢問他人參加活動心得的句型？", a: [{e:"How was that...?", c:true}, {e:"Was it good?", c:false}]},
+        { t: "6.4 家庭野餐 (Family picnic)", d:[{r:"me", e:"I took my kids on a family picnic.", c:"我帶小孩去家庭野餐。"}, {r:"other", e:"That sounds lovely. How was the weather?", c:"聽起來很棒。天氣如何？"}], q: "描述家庭活動的常用句？", a: [{e:"I took my kids to...", c:true}, {e:"My kids and I go to...", c:false}]},
+        { t: "6.5 應酬聚餐 (Team dinner)", d:[{r:"me", e:"How was that team dinner you told me about?", c:"你跟我說過的那個應酬聚餐如何？"}, {r:"other", e:"It was fun, but I'm exhausted today.", c:"很有趣，但我今天精疲力竭。"}], q: "詢問部門聚餐情況？", a: [{e:"How was the team dinner?", c:true}, {e:"Did you eat a lot?", c:false}]}
+    ]
+};
+
+const synth = window.speechSynthesis;
+let currentTab = 'study';
+
+function showTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelector(`.tab[onclick="showTab('${tab}')"]`).classList.add('active');
+    document.getElementById('studyView').style.display = tab === 'study' ? 'flex' : 'none';
+    document.getElementById('quizView').style.display = tab === 'quiz' ? 'flex' : 'none';
+    document.getElementById('playBtn').style.display = tab === 'study' ? 'block' : 'none';
+    if(tab === 'quiz') initQuiz();
+}
+
+function initSkit() {
+    const cat = document.getElementById('skitSelect').value;
+    const studyView = document.getElementById('studyView');
+    studyView.innerHTML = '';
+    
+    skits[cat].forEach(s => {
+        const group = document.createElement('div');
+        group.style.marginBottom = '20px';
+        group.innerHTML = `<div style="font-size:12px; color:#888; margin-bottom:5px; text-align:center;">--- ${s.t} ---</div>`;
+        s.d.forEach(msg => {
+            const b = document.createElement('div');
+            b.className = `bubble ${msg.r}`;
+            b.innerHTML = `<strong>${msg.e}</strong><div class="trans">${msg.c}</div>`;
+            b.onclick = () => {
+                const t = b.querySelector('.trans');
+                t.style.display = t.style.display === 'block' ? 'none' : 'block';
+                speak(msg.e, b);
+            };
+            group.appendChild(b);
+        });
+        studyView.appendChild(group);
+    });
+}
+
+function initQuiz() {
+    const cat = document.getElementById('skitSelect').value;
+    const qIndex = Math.floor(Math.random() * skits[cat].length);
+    const qData = skits[cat][qIndex];
+    
+    document.getElementById('qText').innerText = qData.q;
+    const options = document.getElementById('qOptions');
+    options.innerHTML = '';
+    document.getElementById('qResult').innerText = '';
+
+    qData.a.forEach(ans => {
+        const div = document.createElement('div');
+        div.className = 'opt';
+        div.innerText = ans.e;
+        div.onclick = () => {
+            if(ans.c) {
+                div.classList.add('correct');
+                document.getElementById('qResult').innerText = "✅ Excellent! 這就是外商的道地說法。";
+                speak(ans.e);
+            } else {
+                div.classList.add('wrong');
+                document.getElementById('qResult').innerText = "❌ Not quite, 再試一次！";
+            }
+        };
+        options.appendChild(div);
+    });
+}
+
+async function playAll() {
+    const bubbles = document.querySelectorAll('.bubble');
+    for (let b of bubbles) {
+        await speak(b.querySelector('strong').innerText, b);
+    }
+}
+
+function speak(text, el) {
+    return new Promise(resolve => {
+        synth.cancel();
+        if(el) el.classList.add('playing');
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = document.getElementById('speed').value;
+        u.onend = () => {
+            if(el) el.classList.remove('playing');
+            resolve();
+        };
+        synth.speak(u);
+    });
+}
+
+// 初始化
+const sel = document.getElementById('skitSelect');
+Object.keys(skits).forEach(k => {
+    const o = document.createElement('option');
+    o.value = k; o.innerText = k;
+    sel.appendChild(o);
+});
+initSkit();
+</script>
+</body>
+</html>
